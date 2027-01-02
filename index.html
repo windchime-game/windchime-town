@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>風鈴城</title>
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: black;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+#status, #status-splash, #status-progress {
+	position: absolute;
+	left: 0;
+	right: 0;
+}
+
+#status, #status-splash {
+	top: 0;
+	bottom: 0;
+}
+
+#status {
+	background-color: #242424;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	align-items: center;
+	visibility: hidden;
+}
+
+#status-splash {
+	max-height: 100%;
+	max-width: 100%;
+	margin: auto;
+}
+
+#status-splash.show-image--false {
+	display: none;
+}
+
+#status-splash.fullsize--true {
+	height: 100%;
+	width: 100%;
+	object-fit: contain;
+}
+
+#status-splash.use-filter--false {
+	image-rendering: pixelated;
+}
+
+#status-progress, #status-notice {
+	display: none;
+}
+
+#status-progress {
+	bottom: 10%;
+	width: 50%;
+	margin: 0 auto;
+}
+
+#status-notice {
+	background-color: #5b3943;
+	border-radius: 0.5rem;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	line-height: 1.3;
+	margin: 0 2rem;
+	overflow: hidden;
+	padding: 1rem;
+	text-align: center;
+	z-index: 1;
+}
+		</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="icon-180.png"/>
+<meta name="robots" content="noindex"><link rel="manifest" href="manifest.webmanifest"><meta name="wc-build" content="f98d5de3e256"><script>/* 2026-12-31 free web hosts refuse big files, so the game is stored in pieces and joined here while downloading. Must run before web_cache.js. Filled in by tools/pack_site.ps1. */
+(function(){
+var PARTS={"index.pck":{"v":"def43831a0c8","n":2,"b":20000000,"s":21463436},"index.wasm":{"v":"c91d71625bc4","n":2,"b":20000000,"s":39514754},"town.pck":{"v":"847f604b06fa","n":5,"b":20000000,"s":84539228},"late.pck":{"v":"37826264bf1d","n":2,"b":20000000,"s":21848716},"hero_archer3d.pck":{"v":"0b2284ba0574","n":1,"b":20000000,"s":3249588},"hero_mage3d.pck":{"v":"4a0e1540981e","n":1,"b":20000000,"s":3709776},"hero_sword3d.pck":{"v":"aaa161afdacc","n":1,"b":20000000,"s":2338804},"hero_sin3d.pck":{"v":"895588286d8f","n":1,"b":20000000,"s":2409104},"hero_bow_f3d.pck":{"v":"4efb627479fa","n":1,"b":20000000,"s":3119252},"hero_mage_m3d.pck":{"v":"2ba861f5acd0","n":1,"b":20000000,"s":3211988},"hero_sword_m3d.pck":{"v":"69200f0996b4","n":1,"b":20000000,"s":2335092},"hero_sin_f3d.pck":{"v":"527ed5e9af28","n":1,"b":20000000,"s":3670740},"field.pck":{"v":"6446f8910221","n":1,"b":20000000,"s":19875004},"far.pck":{"v":"871096a7699b","n":3,"b":20000000,"s":50902448}}, net=window.fetch&&window.fetch.bind(window); window.wcSite=1; if(!net) return;
+var IDLE=25000, TRIES=6;      /* nothing received for 25 s = stuck: ask for that piece again and skip what the game already has */
+function limit(p,stop){ var t; return Promise.race([p,new Promise(function(_,no){ t=setTimeout(function(){ if(stop) stop.abort(); no(new Error("stuck")); },IDLE); })]).then(function(v){ clearTimeout(t); return v; },function(e){ clearTimeout(t); throw e; }); }
+window.fetch=function(u,o){
+  var url=typeof u==="string"?u:(u&&u.url)||"", name=url.split("?")[0].split("/").pop(), p=PARTS[name]; if(!p||(o&&o.method&&o.method!=="GET")) return net(u,o);
+  var i=0, given=0, seen=0, rd=null, stop=null, left=TRIES;      /* piece, bytes of it handed over, bytes of it received this time */
+  function want(){ return i<p.n-1?p.b:p.s-p.b*(p.n-1); }
+  function step(c){
+    if(!rd){ seen=0; stop=window.AbortController?new AbortController():null;
+      return limit(net(name+"."+p.v+"."+i,stop?{signal:stop.signal}:{}),stop).then(function(r){ if(!r.ok) throw new Error(name+" "+r.status); rd=r.body.getReader(); return step(c); }); }
+    return limit(rd.read(),stop).then(function(r){
+      if(r.done){ if(seen!==want()) throw new Error(name+" size"); rd=null; i++; given=0; left=TRIES; if(i>=p.n){ c.close(); return; } return step(c); }
+      var v=r.value, from=Math.max(0,given-seen); seen+=v.length; if(seen>want()) throw new Error(name+" size");
+      if(from>=v.length) return step(c);
+      given=seen; c.enqueue(from?v.subarray(from):v);
+    });
+  }
+  function pull(c){ return step(c).catch(function(e){ rd=null; if(stop) stop.abort(); if(--left<0) throw e; return new Promise(function(ok){ setTimeout(ok,1500); }).then(function(){ return pull(c); }); }); }
+  return Promise.resolve(new Response(new ReadableStream({pull:pull}),{status:200,headers:{"Content-Type":/wasm$/.test(name)?"application/wasm":"application/octet-stream","Content-Length":String(p.s)}}));
+};
+/* iPhone: only a home-screen icon gives the full screen. Say so once on the loading page. */
+document.addEventListener("DOMContentLoaded",function(){ setTimeout(function(){ var t=document.getElementById("wc-tip"); if(!t||!/^Apple/.test(navigator.vendor||"")||!(navigator.maxTouchPoints>0)||navigator.standalone) return; t.innerHTML="想要滿版：按瀏覽器的「分享」→「加入主畫面」，再從桌面圖示打開<br>"+t.innerHTML; },0); });
+})();
+</script><script>window.wcPublic=1</script><script>/* 2026-12-25：瀏覽器不肯存 80 MB 的檔案，每次開遊戲都整包重抓 → 自己分段存在 IndexedDB，沒改版就直接用。
+   只要有一步不順（無痕模式、空間不夠、讀寫太慢）就照原本的方式下載，不會擋住遊戲。版本號由 tools/export_web.ps1 填。 */
+(function(){
+var VER={"index.pck":{"v":"def43831a0c8","s":21463436},"index.wasm":{"v":"c91d71625bc4","s":39514754},"town.pck":{"v":"847f604b06fa","s":84539228},"late.pck":{"v":"37826264bf1d","s":21848716},"hero_archer3d.pck":{"v":"0b2284ba0574","s":3249588},"hero_mage3d.pck":{"v":"4a0e1540981e","s":3709776},"hero_sword3d.pck":{"v":"aaa161afdacc","s":2338804},"hero_sin3d.pck":{"v":"895588286d8f","s":2409104},"hero_bow_f3d.pck":{"v":"4efb627479fa","s":3119252},"hero_mage_m3d.pck":{"v":"2ba861f5acd0","s":3211988},"hero_sword_m3d.pck":{"v":"69200f0996b4","s":2335092},"hero_sin_f3d.pck":{"v":"527ed5e9af28","s":3670740},"field.pck":{"v":"6446f8910221","s":19875004},"far.pck":{"v":"871096a7699b","s":50902448}}, PIECE=4*1024*1024, net=window.fetch&&window.fetch.bind(window);
+if(!net||!window.indexedDB||!window.ReadableStream||!window.IDBKeyRange) return;
+try{ if(sessionStorage.getItem("wc-skip")){ sessionStorage.removeItem("wc-skip"); return; } }catch(e){}   /* 上一次讀存檔失敗：這次直接用原本的方式下載 */
+var log=window.wcCache={hit:[],saved:[],off:[]};
+function slow(p,ms){ return Promise.race([p,new Promise(function(_,no){ setTimeout(function(){ no(new Error("slow")); },playing()?Math.max(ms,20000):ms); })]); }
+var dbp=null;
+function open(){
+  if(!dbp) dbp=slow(new Promise(function(ok,no){
+    var r=indexedDB.open("wc-files",1);
+    r.onupgradeneeded=function(){ r.result.createObjectStore("f"); };
+    r.onsuccess=function(){ ok(r.result); }; r.onerror=function(){ no(r.error); }; r.onblocked=function(){ no(new Error("blocked")); };
+  }),2500);
+  return dbp;
+}
+function run(db,mode,fn){ return new Promise(function(ok,no){
+  var t=db.transaction("f",mode), q=fn(t.objectStore("f"));
+  t.oncomplete=function(){ ok(q&&q.result); }; t.onerror=t.onabort=function(){ no(t.error||new Error("abort")); };
+}); }
+/* 每一版的分段各放各的（檔名@版本），兩個分頁開著不同版也不會混在一起 */
+function key(name){ return name+"@"+VER[name].v; }
+function pieces(name){ return IDBKeyRange.bound([key(name),0],[key(name),1e9]); }
+function every(name){ return IDBKeyRange.bound([name+"@",0],[name+"@~",1e9]); }
+function say(){ var m=document.getElementById("wc-msg"), t=document.querySelector("#wc-load .tip"); if(m) m.textContent="正在開啟遊戲（已經下載過了，不用再抓）…"; if(t) t.textContent="進去後請把手機橫著拿，點一下畫面才有聲音"; }
+function playing(){ return document.readyState!=="loading"&&!document.getElementById("status"); }   /* 遊戲已經開了，後面幾包在背後抓：慢沒關係，也絕對不能重新整理 */
+function type(name){ return /\.wasm$/.test(name)?"application/wasm":"application/octet-stream"; }
+function drop(db,name){ return run(db,"readwrite",function(s){ s.delete(["meta",name]); s.delete(IDBKeyRange.bound([name,0],[name,1e9])); return s.delete(every(name)); }); }
+/* 存過的那份：一段一段讀出來 */
+function stored(db,name,meta){
+  var i=0;
+  return new Response(new ReadableStream({ pull:function(c){
+    if(i>=meta.n){ c.close(); return; }
+    return slow(run(db,"readonly",function(s){ return s.get([key(name),i]); }),15000).then(function(b){
+      if(!b) throw new Error("missing piece"); i++; c.enqueue(new Uint8Array(b)); if(i>=meta.n) c.close();
+    }).catch(function(e){   /* 存的壞了：清掉重新整理一次，下次就會正常下載 */
+      c.error(e); if(playing()){ drop(db,name).catch(function(){}); return; }   /* 背後抓的那幾包：清掉，web_packs.js 會重新下載 */
+      try{ sessionStorage.setItem("wc-skip","1"); }catch(x){ return; }   /* 記不住就不要重載，免得一直重來 */
+      var go=function(){ location.reload(); }; slow(drop(db,name),4000).then(go,go);
+    });
+  } }),{status:200,headers:{"Content-Type":type(name),"Content-Length":String(meta.size)}});
+}
+/* 邊下載邊存：下載好的資料先交給遊戲，存不進去就放棄存 */
+function saving(db,name,res){
+  var rd=res.body.getReader(), buf=null, used=0, n=0, size=0, on=true, waited=0;
+  function put(last){
+    if(!on||!used) return Promise.resolve();
+    var part=used===PIECE?buf.buffer:buf.slice(0,used).buffer, k=n++, t0=performance.now(); used=0; buf=null;
+    return slow(run(db,"readwrite",function(s){ return s.put(part,[key(name),k]); }),4000).then(function(){
+      waited+=performance.now()-t0; if(!last&&!playing()&&waited>3000+n*400) throw new Error("too slow");   /* 平均一段（4 MB）存超過 0.4 秒＝太慢，就不存了，先讓遊戲開起來 */
+    }).catch(function(e){ on=false; buf=null; log.off.push(name+" "+e); drop(db,name).catch(function(){}); });
+  }
+  function keep(v,at){
+    if(!on||at>=v.length) return Promise.resolve();
+    if(!buf) buf=new Uint8Array(PIECE);
+    var m=Math.min(PIECE-used,v.length-at); buf.set(v.subarray(at,at+m),used); used+=m;
+    return used===PIECE?put(false).then(function(){ return keep(v,at+m); }):Promise.resolve();
+  }
+  return new Response(new ReadableStream({ pull:function(c){
+    return rd.read().then(function(r){
+      if(!r.done){ size+=r.value.length; return keep(r.value,0).then(function(){ c.enqueue(r.value); }); }
+      c.close();   /* 先讓遊戲拿到完整的檔，剩下的在旁邊存 */
+      put(true).then(function(){
+        if(!on) return;
+        return run(db,"readwrite",function(s){ return s.put({ver:VER[name].v,n:n,size:size},["meta",name]); }).then(function(){ log.saved.push(name); });
+      }).catch(function(e){ log.off.push(name+" "+e); });
+    });
+  }, cancel:function(e){ return rd.cancel(e); } }),{status:200,headers:{"Content-Type":type(name),"Content-Length":String(VER[name].s)}});
+}
+window.fetch=function(u,o){
+  var url=typeof u==="string"?u:(u&&u.url)||"", name=url.split("?")[0].split("/").pop(), want=VER[name];
+  if(!want||(o&&o.method&&o.method!=="GET")) return net(u,o);
+  return open().then(function(db){
+    return slow(run(db,"readonly",function(s){ return s.get(["meta",name]); }),2500).then(function(m){
+      if(!m||m.ver!==want.v||m.size!==want.s) return null;
+      return slow(run(db,"readonly",function(s){ return s.count(pieces(name)); }),4000).then(function(k){ return k===m.n?m:null; });
+    }).then(function(m){
+      if(m){ log.hit.push(name); if(/pck/.test(name)) say(); return stored(db,name,m); }
+      return slow(drop(db,name),6000).then(function(){ return net(u,o); }).then(function(res){
+        if(!res.ok||!res.body) return res;
+        return saving(db,name,res);
+      });
+    });
+  }).catch(function(e){ log.off.push(name+" "+e); return net(u,o); });
+};
+})();</script><script>/* 2026-12-31 saves lost on itch.io: Apple browsers throw away everything a game inside another site's frame stores as soon as the browser closes. There we show gate.html, which opens the game as its own page, where saves stay. ?stay=1 plays in the frame anyway. */
+(function(){ var framed=false; try{ framed=window.self!==window.top; }catch(e){ framed=true; }
+if(framed&&/^Apple/.test(navigator.vendor||"")&&!/[?&]stay=1/.test(location.search)) location.replace("gate.html"); })();</script>
+<script>(function(){/* 2026-12-26 每格都會蓋掉整張畫面，不用請瀏覽器多留一份；?keepbuf 可以比較 */if(/[?&]keepbuf/.test(location.search))return;var o=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(k,a){if(a&&(k==='webgl2'||k==='webgl'))a.preserveDrawingBuffer=false;return o.call(this,k,a)}})()</script><script>(function(){function on(t){window.addEventListener(t,function(e){var c=document.querySelector('canvas');if(!c||e.wcFix||e.ctrlKey||e.metaKey||e.altKey)return;var g=e.target;if(g!==c&&g&&(g.tagName==='INPUT'||g.tagName==='TEXTAREA'||g.isContentEditable))return;var ime=e.key==='Process'||e.key==='Unidentified'||e.key==='Dead'||e.keyCode===229;if(g===c&&!ime)return;var d=e.code||'',k=e.key;if(ime){if(!d)return;if(d==='Space')k=' ';else if(/^Key[A-Z]$/.test(d))k=d.charAt(3).toLowerCase();else if(/^(Digit|Numpad)[0-9]$/.test(d))k=d.slice(-1);else k=d;}e.stopImmediatePropagation();if(document.activeElement!==c)c.focus();var n=new KeyboardEvent(t,{key:k,code:d,location:e.location,repeat:e.repeat,shiftKey:e.shiftKey,bubbles:true,cancelable:true});n.wcFix=1;if(!c.dispatchEvent(n))e.preventDefault();},true);}on('keydown');on('keyup');})();</script><script>(function(){var A=window.AudioContext||window.webkitAudioContext,L=[];if(!A)return;function W(o){var c=o===undefined?new A():new A(o);L.push(c);return c;}W.prototype=A.prototype;window.AudioContext=W;if(window.webkitAudioContext)window.webkitAudioContext=W;window.wcAudio=L;document.addEventListener('visibilitychange',function(){L.forEach(function(c){try{if(document.hidden)c.suspend().catch(function(){});else c.resume().catch(function(){});}catch(e){}});});['pointerdown','touchend'].forEach(function(n){window.addEventListener(n,function(){L.forEach(function(c){try{if(c.state!=='running')c.resume().catch(function(){});}catch(e){}});},true);});})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="風鈴城">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>/* 2026-12-31 iPhone home-screen icon held upright: iOS reports a height that is short by the status bar, leaving a black strip at the bottom. Use the real screen height there; everywhere else nothing changes. */
+window.wcH=function(){ var h=window.innerHeight; try{ if(navigator.standalone===true&&h>window.innerWidth){ var s=Math.max(screen.height,screen.width); if(s>h&&s-h<120&&Math.abs(Math.min(screen.height,screen.width)-window.innerWidth)<2){ document.documentElement.style.height=document.body.style.height=s+'px'; return s; } } document.documentElement.style.height=document.body.style.height=''; }catch(e){} return h; };</script>
+<meta name="theme-color" content="#1c1611">
+<script>document.title='風鈴城';addEventListener('load',function(){document.title='風鈴城'})</script>
+<script>/* Godot builds 4 extra versions of every material that this game never draws with (the ones with USE_RADIANCE_MAP: we have no sky). Building them froze phones for many seconds. Give those an empty shader; real ones are untouched. ?dbg=allshaders turns this off. */
+(function(){try{ if(/allshaders/.test(location.search)||!window.WebGL2RenderingContext) return;
+var W=WebGL2RenderingContext.prototype,cs=W.createShader,ss=W.shaderSource,gp=W.getShaderParameter,kind=new WeakMap(); window.wcSkipped=0;
+W.createShader=function(t){var s=cs.call(this,t); if(s) kind.set(s,t); return s};
+W.shaderSource=function(s,src){ if(src.indexOf("#define USE_RADIANCE_MAP")>=0&&src.indexOf("#define BASE_PASS")>=0){ window.wcSkipped++;
+ src=kind.get(s)===this.VERTEX_SHADER?"#version 300 es\nvoid main(){gl_Position=vec4(2.0,2.0,2.0,1.0);}":"#version 300 es\nprecision mediump float;out vec4 o;void main(){o=vec4(0.0);}"; }
+ return ss.call(this,s,src)};
+W.getShaderParameter=function(s,p){ return p===this.COMPILE_STATUS?true:gp.call(this,s,p) }; /* the link step still reports real errors; not waiting here lets the browser build in parallel */
+}catch(e){}})();</script>
+<script>/* 2026-12-25 shader pool. Entering a map used to stop for seconds while the browser built 300+ shaders one by one.
+ 1) the never-drawn variants (see above) all share one tiny program; 2) real ones are remembered on this device (IndexedDB, text only) and next time
+ they are built in the background while the title screen is up. Anything that does not match goes the normal way. ?dbg=nopool turns this off. */
+(function(){try{ if(/nopool|allshaders/.test(location.search)||!window.WebGL2RenderingContext) return;
+var W=WebGL2RenderingContext.prototype,o={},st=window.wcPool={hit:0,miss:0,shared:0,made:0,ready:0,saved:0,off:""};
+["createShader","shaderSource","compileShader","attachShader","linkProgram","createProgram","deleteProgram","deleteShader","transformFeedbackVaryings","bindAttribLocation","getProgramParameter"].forEach(function(k){o[k]=W[k]});
+function skip(s){ return s.indexOf("#define USE_RADIANCE_MAP")>=0&&s.indexOf("#define BASE_PASS")>=0; }
+function hash(s){ var a=0xdeadbeef,b=0x41c6ce57,i=0,n=s.length,c; for(;i<n;i++){ c=s.charCodeAt(i); a=Math.imul(a^c,2654435761); b=Math.imul(b^c,1597334677); }
+ a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909); b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909); return (a>>>0).toString(36)+"."+(b>>>0).toString(36)+"."+n; }
+function make(gl,v,f){ var a=o.createShader.call(gl,gl.VERTEX_SHADER),b=o.createShader.call(gl,gl.FRAGMENT_SHADER),p=o.createProgram.call(gl); o.shaderSource.call(gl,a,v); o.compileShader.call(gl,a); o.shaderSource.call(gl,b,f); o.compileShader.call(gl,b);
+ o.attachShader.call(gl,p,a); o.attachShader.call(gl,p,b); o.linkProgram.call(gl,p); o.deleteShader.call(gl,a); o.deleteShader.call(gl,b); return p; }
+var main=null,none=null,pool=new Map(),used=new Map(),todo=[],old=null;
+W.shaderSource=function(s,t){ s.wcT=t; s.wcD=1; s.wcC=0; };
+W.compileShader=function(s){ s.wcC=1; };
+function real(gl,s){ if(s.wcD){ s.wcD=0; o.shaderSource.call(gl,s,s.wcT); } if(s.wcC){ s.wcC=0; o.compileShader.call(gl,s); } }
+W.attachShader=function(p,s){ (p.wcS=p.wcS||[]).push(s); return o.attachShader.call(this,p,s); };
+W.transformFeedbackVaryings=function(p,a,b){ p.wcX=1; return o.transformFeedbackVaryings.call(this,p,a,b); };
+W.bindAttribLocation=function(p,a,b){ p.wcX=1; return o.bindAttribLocation.call(this,p,a,b); };
+W.linkProgram=function(p){ var s=p.wcS||[],gl=this; if(!main){ main=gl; load(); }
+ if(p.wcQ){ if(!p.wcN) o.deleteProgram.call(gl,p.wcQ); p.wcQ=null; }
+ if(gl===main&&!p.wcX&&s.length===2&&s[0].wcT&&s[1].wcT){ var v=o.vs(gl,s[0])?s[0]:s[1],f=v===s[0]?s[1]:s[0];
+  if(skip(v.wcT)&&skip(f.wcT)){ if(!none) none=make(gl,v.wcT,f.wcT); p.wcQ=none; p.wcN=1; st.shared++; clear(s); return; }
+  var hv=hash(v.wcT),hf=hash(f.wcT),h=hv+"/"+hf,l=pool.get(h),q=l&&l.pop(),n=(used.get(h)||0)+1;
+  used.set(h,n); if(n<5&&!gone){ todo.push([h,hv,hf,v.wcT,f.wcT,n]); later(); }
+  if(q){ if(o.getProgramParameter.call(gl,q,gl.LINK_STATUS)){ p.wcQ=q; p.wcN=0; st.hit++; clear(s); return; } o.deleteProgram.call(gl,q); }
+  st.miss++; }
+ s.forEach(function(x){ real(gl,x); }); o.linkProgram.call(gl,p); clear(s); };
+function clear(s){ s.forEach(function(x){ if(!x.wcD) x.wcT=null; }); }
+o.vs=function(gl,s){ return gl.getShaderParameter(s,gl.SHADER_TYPE)===gl.VERTEX_SHADER; };
+["getProgramParameter","getProgramInfoLog","useProgram","getUniformLocation","getUniformBlockIndex","uniformBlockBinding","getActiveUniform","getActiveUniformBlockName","getActiveUniformBlockParameter","getActiveUniforms","getUniformIndices","getAttribLocation","getActiveAttrib","getFragDataLocation","validateProgram","getUniform"].forEach(function(k){
+ var f=W[k]; if(f) W[k]=function(p,a,b){ if(p&&p.wcQ) p=p.wcQ; switch(arguments.length){ case 1: return f.call(this,p); case 2: return f.call(this,p,a); default: return f.call(this,p,a,b); } }; });
+W.deleteProgram=function(p){ if(p&&p.wcQ){ if(!p.wcN) o.deleteProgram.call(this,p.wcQ); p.wcQ=null; } return o.deleteProgram.call(this,p); };
+/* ---- remember / build ahead ---- */
+function db(m,fn,ok){ try{ var r=indexedDB.open("wc-shaders",1); r.onupgradeneeded=function(){ r.result.createObjectStore("s"); }; r.onerror=function(){ st.off="db"; ok(null); };
+ r.onsuccess=function(){ try{ var t=r.result.transaction("s",m),q=fn(t.objectStore("s")); t.oncomplete=function(){ r.result.close(); ok(q&&q.result); }; t.onabort=t.onerror=function(){ st.off="db"; ok(null); }; }catch(e){ st.off=""+e; ok(null); } }; }catch(e){ st.off=""+e; ok(null); } }
+var set={n:0,lines:[],sh:{},pr:{}},ids=null,timer=0,ready=false;
+function enc(h,t){ if(set.sh[h]) return; if(!ids){ ids=new Map(); set.lines.forEach(function(l,i){ ids.set(l,i); }); } var a=t.split("\n"),r=new Uint32Array(a.length),i,k; for(i=0;i<a.length;i++){ k=ids.get(a[i]); if(k===undefined){ k=set.lines.length; set.lines.push(a[i]); ids.set(a[i],k); } r[i]=k; } set.sh[h]=r; }
+function dec(h){ var r=set.sh[h],a=new Array(r.length),i; for(i=0;i<r.length;i++) a[i]=set.lines[r[i]]; return a.join("\n"); }
+function later(){ if(ready&&!timer) timer=setTimeout(eat,60); }
+var dirty=false,saver=0,gone=false;
+function eat(){ timer=0; var t=performance.now(); while(todo.length&&performance.now()-t<3){ var x=todo.shift(); var e=set.pr[x[0]]; if(!e||(e[3]||1)<x[5]) dirty=true; enc(x[1],x[3]); enc(x[2],x[4]); set.pr[x[0]]=[x[1],x[2],set.n,Math.max(x[5],e?e[3]||1:1)]; }
+ if(todo.length) later(); else if(dirty){ clearTimeout(saver); saver=setTimeout(save,5000); } }
+function save(){ dirty=false; var keep={lines:[],sh:{},pr:{},n:set.n},m=new Map(),k,c=0; for(k in set.pr){ var p=set.pr[k]; if(set.n-p[2]>6||++c>700) continue; keep.pr[k]=p; [p[0],p[1]].forEach(function(h){ if(!keep.sh[h]) keep.sh[h]=set.sh[h].map(function(i){ var j=m.get(i); if(j===undefined){ j=keep.lines.length; m.set(i,j); keep.lines.push(set.lines[i]); } return j; }); }); }
+ db("readwrite",function(s){ return s.put(keep,"set"); },function(){ st.saved=c; }); }
+function load(){ var par=main.getExtension("KHR_parallel_shader_compile"),bad=false; setTimeout(function(){ if(!ready){ gone=true; todo.length=0; st.off="db slow"; } },8000); /* the phone database never answered: stop keeping shader text */ try{ bad=localStorage.getItem("wc-pool")==="1"; localStorage.removeItem("wc-pool"); }catch(e){}
+ db("readonly",function(s){ return s.get("set"); },function(r){ if(r&&r.lines&&r.pr){ set=r; set.n++; begin(); return; }
+ /* first time on this device: start from the list shipped with the game (tools/web_shaders.json). Only if the shaders seen so far are in it; otherwise it would be wasted work */
+ fetch("shaders.json").then(function(x){ return x.ok?x.json():null; }).then(function(j){ var m=0; if(j&&j.lines&&j.pr&&!gone){ todo.forEach(function(x){ if(j.pr[x[0]]) m++; }); if(todo.length&&m*2>=todo.length){ set=j; st.seed=m+"/"+todo.length; } else st.seed="no "+m+"/"+todo.length; } }).catch(function(){}).then(begin); });
+ function begin(){ if(gone) return; ready=true; later(); var L=Object.keys(set.pr);
+  if(!L.length||!par||bad){ st.off=st.off||(bad?"last time stopped halfway":par?"":"no parallel"); return; }
+  try{ localStorage.setItem("wc-pool","1"); }catch(e){} var fly=[],i=0,two=[]; L.forEach(function(h){ for(var k=1;k<(set.pr[h][3]||1);k++) two.push(h); }); L=L.concat(two);
+  (function go(){ if(main.isContextLost()) return; fly=fly.filter(function(q){ return (pool.get(q[0])||[]).indexOf(q[1])>=0&&!o.getProgramParameter.call(main,q[1],par.COMPLETION_STATUS_KHR); });
+   var t=performance.now(); while(fly.length<8&&i<L.length&&performance.now()-t<4){ var h=L[i++],p=set.pr[h],have=pool.get(h)||[]; if((used.get(h)||0)+have.length>=(p[3]||1)) continue; var q=make(main,dec(p[0]),dec(p[1])); have.push(q); pool.set(h,have); fly.push([h,q]); st.made++; }
+   if(i<L.length||fly.length) setTimeout(go,8); else { st.ready=Math.round(performance.now()); try{ localStorage.removeItem("wc-pool"); }catch(e){} } })(); } }
+}catch(e){ window.wcPoolErr=""+e; }})();</script>
+<script>/* 2026-12-25 every frame the engine asks the graphics card "is scissor on?" and has to stop until the card has caught up. Remember the answer here instead of asking. ?dbg=askgl turns this off. */
+(function(){try{ if(/askgl/.test(location.search)||!window.WebGL2RenderingContext) return;
+var W=WebGL2RenderingContext.prototype,en=W.enable,di=W.disable,gp=W.getParameter,on=new WeakMap();
+W.enable=function(c){ if(c===3089) on.set(this,true); return en.call(this,c); };
+W.disable=function(c){ if(c===3089) on.set(this,false); return di.call(this,c); };
+W.getParameter=function(p){ return p===3089&&!this.isContextLost()?on.get(this)===true:gp.call(this,p); };
+}catch(e){}})();</script>
+<script>/* phone screens are 3x: drawing at 2x looks the same and is less than half the pixels (heat) */try{var wcR=window.devicePixelRatio||1;if(wcR>2&&navigator.maxTouchPoints>0)Object.defineProperty(window,"devicePixelRatio",{get:function(){return 2},configurable:true})}catch(e){}</script>
+<script>try{Object.defineProperty(window,"isSecureContext",{get:function(){return true},configurable:true})}catch(e){}</script>
+<style>
+body{background-color:#1c1611 !important}
+#status{background:#1c1611 url(title.jpg) center 70%/cover no-repeat !important}
+#status-splash{display:none !important}
+#status-progress{bottom:16px !important;width:60% !important;height:14px;accent-color:#e8b84a;z-index:3}
+#wc-load{position:absolute;left:0;right:0;top:0;bottom:0;padding-top:4vh;text-align:center;text-shadow:0 1px 3px #2a1606,0 0 8px #2a1606;font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;color:#f3dfb0;z-index:2;pointer-events:none}
+#wc-load h1{font-size:min(44px,11vh);margin:0 0 2px;letter-spacing:8px;font-weight:700;color:#fff3cf}
+#wc-load p{margin:3px 0;font-size:15px;color:#fff0d0} #wc-load .tip{position:absolute;left:0;right:0;bottom:38px;margin:0;font-size:13px}
+#wc-load .pct{font-size:22px;color:#ffe08a;margin-top:4px}
+/* phone held upright: title art, a phone that turns, the download progress and what to do if the screen will not turn */
+#wc-rot{display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:50;overflow:hidden;background:linear-gradient(#a7604a 0,#a7604a 34%,#3a4420 62%,#1f2712 100%);color:#5a3a1e;text-align:center;font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;flex-direction:column;align-items:center;justify-content:space-between;box-sizing:border-box;padding:calc(env(safe-area-inset-top) + 4vh) 20px calc(env(safe-area-inset-bottom) + 3vh)}
+@media (orientation:portrait) and (max-width:700px){#status~#wc-rot{display:flex}}
+#wc-rot .art{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 11vh);width:206vw;height:103vw;margin-left:-103vw;background:url(title.jpg) center/100% 100% no-repeat;-webkit-mask-image:linear-gradient(transparent 0,#000 22%,#000 88%,transparent 100%);mask-image:linear-gradient(transparent 0,#000 22%,#000 88%,transparent 100%)}
+#wc-rot h1{position:relative;margin:0;font-size:min(52px,8vh);line-height:1.2;letter-spacing:10px;text-indent:10px;font-weight:700;color:#fff3cf;text-shadow:0 2px 0 #5a2f16,0 0 12px rgba(60,24,8,.7)}
+#wc-rot .card{position:relative;width:100%;max-width:350px;box-sizing:border-box;padding:14px 16px 13px;background:#f6e8c8;border:2px solid #b98a45;border-radius:16px;box-shadow:0 0 0 3px #f6e8c8,0 8px 22px rgba(20,12,4,.45)}
+#wc-rot .row{display:flex;align-items:center;justify-content:center;gap:16px}
+#wc-rot .turn{width:62px;height:62px;flex:none} #wc-rot .turn g{transform-origin:32px 32px;animation:wcturn 2.8s ease-in-out infinite}
+@keyframes wcturn{0%,22%{transform:rotate(0)}48%,82%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+@media (prefers-reduced-motion:reduce){#wc-rot .turn g{animation:none;transform:rotate(-90deg)}}
+#wc-rot b{display:block;font-size:21px;line-height:1.35;color:#4a2c14;text-align:left} #wc-rot i{display:block;font-style:normal;font-size:14px;line-height:1.5;color:#7a5530;text-align:left}
+#wc-rot .bar{display:none;margin:12px 0 0;font-size:13px} #wc-rot .bar u{display:block;height:9px;margin-bottom:4px;border-radius:6px;background:#dcc594;overflow:hidden;text-decoration:none} #wc-rot .bar s{display:block;height:100%;width:0;background:#d99a35;border-radius:6px}
+#wc-rot .help{margin:11px 0 0;padding-top:9px;border-top:1px solid #dcc594;font-size:13px;line-height:1.6;color:#6d4a28;text-align:left} #wc-rot .help span{display:block}
+#wc-err{display:none;position:fixed;left:8px;right:8px;bottom:8px;background:rgba(70,20,20,.94);color:#ffe3d6;font:13px/1.5 -apple-system,sans-serif;padding:10px 12px;border-radius:10px;z-index:60;white-space:pre-wrap;word-break:break-all}
+</style>
+<script>
+(function(){
+function ready(f){ if(document.readyState!=="loading") f(); else document.addEventListener("DOMContentLoaded",f); }
+ready(function(){
+  var st=document.getElementById("status"); if(!st) return;
+  var box=document.createElement("div"); box.id="wc-load";
+  box.innerHTML='<h1>風鈴城</h1><p id="wc-msg">正在下載遊戲…</p><p class="pct" id="wc-pct"></p><p id="wc-mus" style="display:none;color:#ffe08a">♪ 碰一下畫面，音樂就會先開始</p><p class="tip" id="wc-tip">第一次開要下載比較久，請用 Wi-Fi・之後就不用再抓・手機橫拿、直拿都能玩</p>';
+  st.appendChild(box);
+  var rot=document.createElement("div"); rot.id="wc-rot"; var ios=/iPhone|iPod/.test(navigator.userAgent), home=ios&&!navigator.standalone;
+  rot.innerHTML='<div class="art"></div><h1>風鈴城</h1><div class="card"><div class="row"><svg class="turn" viewBox="0 0 64 64" aria-hidden="true"><g><rect x="18" y="5" width="28" height="54" rx="6" fill="#4a2c14"/><rect x="21" y="11" width="22" height="42" rx="2" fill="#f2c66a"/><path d="M21 45l7-10 6 7 4-5 5 7v7a2 2 0 0 1-2 2H23a2 2 0 0 1-2-2z" fill="#7c9a4a"/><circle cx="36" cy="22" r="4" fill="#fff3cf"/></g></svg><div><b>橫拿、直拿都能玩</b><i>玩到一半轉手機也可以</i></div></div><div class="bar" id="wc-rbar"><u><s id="wc-rin"></s></u><em id="wc-rtx" style="font-style:normal"></em></div>'+(home?'<div class="help"><span>想要全螢幕？按「分享」→「加入主畫面」</span></div>':'')+'</div>'; document.body.appendChild(rot);
+  var err=document.createElement("div"); err.id="wc-err"; document.body.appendChild(err);
+  var pr=document.getElementById("status-progress"), pct=document.getElementById("wc-pct"), msg=document.getElementById("wc-msg");
+  var t0=Date.now(), rbar=document.getElementById("wc-rbar"), rin=document.getElementById("wc-rin"), rtx=document.getElementById("wc-rtx");
+  var iv=setInterval(function(){
+    if(!document.getElementById("status")){ clearInterval(iv); rbar.style.display="none"; return; }
+    if(pr && pr.max>1 && pr.value>0){
+      var r=pr.value/pr.max; pct.textContent=Math.floor(r*100)+"%　（"+Math.round(pr.value/1048576)+" / "+Math.round(pr.max/1048576)+" MB）";
+      if(r>=0.999){ msg.textContent="下載完成，正在啟動遊戲（大約 10～30 秒，畫面會停一下）…"; }
+      rbar.style.display="block"; rin.style.width=(r*100)+"%"; rtx.textContent=r>=0.999?"下載完成，正在啟動…":"正在下載 "+Math.floor(r*100)+"%（第一次比較久，請用 Wi-Fi）";
+    } else if(Date.now()-t0>1500){ pct.textContent="連線中…"; }
+  },200);
+});
+// 出錯時把訊息留在畫面下方，方便截圖回報（點一下關閉）
+function show(m){ try{ var e=document.getElementById("wc-err"); if(!e) return; e.textContent="遊戲出錯了，請截圖這一段：\n"+String(m).slice(0,400); e.style.display="block"; e.onclick=function(){ e.style.display="none"; }; }catch(_){} }
+// 瀏覽器不肯說內容的錯誤（Script error.、沒有檔名）：先看遊戲還有沒有在畫，4 秒都沒動才跳出來
+function still(m){ var n=window.wcMn; setTimeout(function(){ if(document.hidden||document.getElementById("status")) return still(m); if(window.wcMn===n) show(m+"（遊戲停住了，請重新整理）"); else console.warn("masked error, game still running"); },4000); }
+window.addEventListener("error",function(ev){ if(/^Script error\.?$/.test(ev.message||"")&&!ev.filename) return still(ev.message); show((ev.message||"")+" @"+(ev.filename||"").split("/").pop()+":"+(ev.lineno||0)); });
+// 手機把畫面記憶體收走（切出去太久、記憶體不夠）：引擎原本跳英文警告、畫面就死住 → 中文說明，點一下重開
+window.addEventListener("webglcontextlost",function(ev){ ev.stopImmediatePropagation(); ev.preventDefault(); try{ localStorage.removeItem("wc-pool"); }catch(_){}
+  var d=document.createElement("div"); d.id="wc-lost"; d.style.cssText="position:fixed;left:0;top:0;right:0;bottom:0;background:#1c1611;color:#f3dfb0;z-index:70;display:flex;align-items:center;justify-content:center;text-align:center;font:20px/1.8 -apple-system,\"PingFang TC\",\"Microsoft JhengHei\",sans-serif";
+  d.innerHTML="手機把遊戲畫面收回去了<br>點一下重新開啟"; d.addEventListener("click",function(){ location.reload(); }); document.body.appendChild(d); },true);
+window.addEventListener("unhandledrejection",function(ev){ show(ev.reason&&ev.reason.message?ev.reason.message:ev.reason); });
+})();
+</script>
+<script>/* 2026-12-26 music from the very first second. Try to play as soon as the page opens; phones that insist on a touch first: ANY touch counts, also while the game is still loading. The game later takes over this same player (audio.gd: wcA.player), so the song never restarts. */
+(function(){ var o=window.wcBgm=new Audio(), url=null, open=false; o.loop=true; o.preload="auto"; o.playsInline=true; o.setAttribute("playsinline","");
+var v=0.4; try{ var s=localStorage.getItem("wc-vol"); if(s!==null) v=Math.max(0,Math.min(1,+s||0)); }catch(e){} o.volume=v; if(v<=0) o.muted=true;
+var hush='data:audio/wav;base64,UklGRkQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSAAAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==';
+function mine(){ return !(window.wcA&&wcA.el); }
+function tip(b){ var e=document.getElementById("wc-mus"); if(e) e.style.display=b?"block":"none"; }
+function go(touch){ if(!mine()||document.hidden) return; if(url){ if(!o.wcTown){ o.src=url; o.wcTown=1; } if(!o.paused) return; } else { if(!touch||open) return; o.src=hush; }
+ var p=o.play(); if(p) p.then(function(){ open=true; tip(false); },function(){ if(mine()) tip(true); }); }
+["touchend","pointerup","click","mousedown","keydown"].forEach(function(n){ window.addEventListener(n,function(){ go(true); },true); });
+document.addEventListener("visibilitychange",function(){ if(!mine()) return; if(document.hidden) o.pause(); else go(false); });
+fetch("town.mp3").then(function(r){ return r.ok?r.arrayBuffer():null; }).then(function(b){ if(!b) return; url=window.wcTownUrl=URL.createObjectURL(new Blob([b],{type:"audio/mpeg"})); go(false); }).catch(function(){});
+})();</script>
+<script>/* 2026-12-26 heat: the engine limits its frame rate by spinning in place, so a phone never rests. The game sets wcCap instead and the browser simply wakes it less often. */
+(function(){ var raf=window.requestAnimationFrame.bind(window), last=0; window.wcCap=0;
+var cur=null; window.requestAnimationFrame=function(f){ var job={f:f,done:0}; cur=job; function go(t){ if(job.done) return; var c=window.wcCap; if(c>0){ var gap=1000/c; if(t-last<gap-4){ raf(go); return; } last=(t-last>gap*2)?t:last+gap*Math.max(1,Math.floor((t-last+4)/gap)); } else last=t; job.done=1; var a=performance.now(); f(t); window.wcMs=(window.wcMs||0)+performance.now()-a; window.wcMn=(window.wcMn||0)+1; } return raf(go); };
+/* going to the background: the browser stops drawing at once, but the save file only reaches the phone on the next frame. Tell the game to save, then run a few frames ourselves so it is really stored before the tab can be dropped. */
+function push(){ var j=cur; if(!document.hidden||!j||j.done) return; j.done=1; window.wcPush=(window.wcPush||0)+1; try{ j.f(performance.now()); }catch(e){} }
+document.addEventListener("visibilitychange",function(){ var k=document.querySelector("canvas"); if(!document.hidden){ if(k) k.dispatchEvent(new Event("focus")); return; } if(k) k.dispatchEvent(new Event("blur")); setTimeout(push,0); setTimeout(push,40); setTimeout(push,120); }); })();</script>
+<script>/* 2026-12-31 auto-battle must keep the phone screen on, or it locks after 30 seconds and the hunt stops. Held only while the game asks for it; browsers that refuse just behave as before. */
+(function(){ var want=false, lock=null, busy=false, again=false; function retry(){ if(again){ again=false; ask(); } } window.wcLock="off";
+function ask(){ if(!want||document.hidden) return; if(lock&&lock.released) lock=null; if(lock) return; if(busy){ again=true; return; } if(!navigator.wakeLock){ window.wcLock="none"; return; } busy=true;
+ navigator.wakeLock.request("screen").then(function(l){ busy=false; if(!want){ again=false; l.release(); return; } if(l.released){ retry(); return; } again=false; lock=l; window.wcLock="on"; l.addEventListener("release",function(){ if(lock===l){ lock=null; window.wcLock="off"; setTimeout(ask,300); } }); },function(e){ busy=false; window.wcLock="no "+(e&&e.name); retry(); }); }
+window.wcAwake=function(on){ want=!!on; if(want) ask(); else if(lock){ var l=lock; lock=null; window.wcLock="off"; l.release(); } };
+document.addEventListener("visibilitychange",ask); ["touchend","pointerup"].forEach(function(n){ window.addEventListener(n,ask,true); }); })();</script>
+
+
+	</head>
+	<body>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="status">
+			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png" alt="">
+			<progress id="status-progress"></progress>
+			<div id="status-notice"></div>
+		</div>
+
+		<script src="index.js?v=c31cf4f1f2d0"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":21463436,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.remove();
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('An unknown error occurred.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		}).then(() => {
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	<script>/* 2026-12-31 the game starts with the first pack only; the others are fetched here one at a time while the player logs in and makes a character (game/packs.gd mounts them). Filled in by tools/pack_site.ps1. */
+(function(){
+var SIZE={"town":84539228,"late":21848716,"hero_archer3d":3249588,"hero_mage3d":3709776,"hero_sword3d":2338804,"hero_sin3d":2409104,"hero_bow_f3d":3119252,"hero_mage_m3d":3211988,"hero_sword_m3d":2335092,"hero_sin_f3d":3670740,"field":19875004,"far":50902448}, ORDER=Object.keys(SIZE), st={}, got={}, busy=false, note=""; if(!ORDER.length) return;
+var page=(document.querySelector('meta[name="wc-build"]')||{}).content||"";
+function put(n,buf){ engine.copyToFS("/wcpk/"+n+".pck",buf); }
+function stale(){ return Promise.race([ask(),new Promise(function(ok){ setTimeout(function(){ ok(false); },8000); })]); }
+function ask(){ return fetch("index.html?c="+Date.now(),{cache:"no-store"}).then(function(r){ return r.text(); }).then(function(t){ var m=/name="wc-build" content="([^"]+)"/.exec(t); return !!(m&&page&&m[1]!==page); }).catch(function(){ return false; }); }
+function next(){
+  if(busy) return; var n=null; for(var i=0;i<ORDER.length;i++) if(!st[ORDER[i]]){ n=ORDER[i]; break; } if(!n) return;
+  busy=true; got[n]=0; var all=null;
+  fetch(n+".pck").then(function(r){ all=new Uint8Array(SIZE[n]); if(!r.ok) throw new Error(n+" "+r.status); var rd=r.body.getReader();
+    return (function step(){ return rd.read().then(function(v){ if(v.done) return; if(got[n]+v.value.length>all.length) throw new Error(n+" size"); all.set(v.value,got[n]); got[n]+=v.value.length; note=""; return step(); }); })(); })
+  .then(function(){ if(got[n]!==SIZE[n]) throw new Error(n+" size"); put(n,all.buffer); all=null; st[n]="ok"; busy=false; next(); })
+  .catch(function(e){ all=null; got[n]=0; note="bad"; console.warn("pack "+e); stale().then(function(old){ if(old) note="old"; setTimeout(function(){ busy=false; next(); },4000); }); });
+}
+window.wcPk={ state:function(n){ return !(n in SIZE)?"none":st[n]||"wait"; }, want:function(n){ var i=ORDER.indexOf(n); if(i>0){ ORDER.splice(i,1); ORDER.unshift(n); } },
+  again:function(n){ delete st[n]; got[n]=0; next(); }, sum:function(l){ var a=0,b=0; l.forEach(function(n){ if(n in SIZE){ a+=st[n]?SIZE[n]:got[n]||0; b+=SIZE[n]; } }); return a+","+b+","+note; } };
+var w=setInterval(function(){ if(document.getElementById("status")||document.readyState==="loading") return; clearInterval(w); next(); },200);      /* status is removed when the first pack is running */
+})();</script></body>
+</html>
+
